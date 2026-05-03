@@ -1,0 +1,497 @@
+import { useState } from "react";
+
+const examples = [
+  {
+    id: 1,
+    combo: "Angle ADD + Time ADD",
+    comboColor: "#1a73e8",
+    title: "London → Dhaka",
+    color: "#1a73e8",
+    table: {
+      headers: ["Place", "Longitude", "Time"],
+      rows: [
+        ["London (Known)", "0°", "12:00 PM"],
+        ["Dhaka (Unknown)", "90° East", "?"],
+      ]
+    },
+    angleWhy: "0° and 90° East → DIFFERENT sides (opposite)",
+    angleCalc: "0° + 90° = 90°",
+    angleOp: "ADD",
+    timeDiff: "90 × 4 = 360 mins = 6 hours",
+    timeWhy: "Dhaka (90°E) is EAST of London (0°)",
+    timeCalc: "12:00 PM + 6:00 = 6:00 PM",
+    timeOp: "ADD",
+    result: "Dhaka = 6:00 PM",
+    tip: "Different sides → ADD angle. East place → ADD time."
+  },
+  {
+    id: 2,
+    combo: "Angle ADD + Time ADD",
+    comboColor: "#1a73e8",
+    title: "New York → London",
+    color: "#0a9e5c",
+    table: {
+      headers: ["Place", "Longitude", "Time"],
+      rows: [
+        ["New York (Known)", "75° West", "7:00 AM"],
+        ["London (Unknown)", "0°", "?"],
+      ]
+    },
+    angleWhy: "75° West and 0° → DIFFERENT sides",
+    angleCalc: "75° + 0° = 75°",
+    angleOp: "ADD",
+    timeDiff: "75 × 4 = 300 mins = 5 hours",
+    timeWhy: "London (0°) is EAST of New York (75°W)",
+    timeCalc: "7:00 AM + 5:00 = 12:00 PM",
+    timeOp: "ADD",
+    result: "London = 12:00 PM (Noon)",
+    tip: "0° (Greenwich) is East of any West longitude."
+  },
+  {
+    id: 3,
+    combo: "Angle ADD + Time ADD",
+    comboColor: "#1a73e8",
+    title: "Los Angeles → Cairo",
+    color: "#6a1b9a",
+    table: {
+      headers: ["Place", "Longitude", "Time"],
+      rows: [
+        ["Los Angeles (Known)", "118° West", "5:00 AM"],
+        ["Cairo (Unknown)", "31° East", "?"],
+      ]
+    },
+    angleWhy: "118° West and 31° East → DIFFERENT sides",
+    angleCalc: "118° + 31° = 149°",
+    angleOp: "ADD",
+    timeDiff: "149 × 4 = 596 mins = 9 hrs 56 mins",
+    timeWhy: "Cairo (31°E) is EAST of Los Angeles (118°W)",
+    timeCalc: "5:00 AM + 9:56 = 2:56 PM",
+    timeOp: "ADD",
+    result: "Cairo = 2:56 PM",
+    tip: "Any East longitude is always East of any West longitude."
+  },
+  {
+    id: 4,
+    combo: "Angle ADD + Time SUBTRACT",
+    comboColor: "#e65100",
+    title: "Dhaka → New York",
+    color: "#e65100",
+    table: {
+      headers: ["Place", "Longitude", "Time"],
+      rows: [
+        ["Dhaka (Known)", "90° East", "10:00 PM"],
+        ["New York (Unknown)", "75° West", "?"],
+      ]
+    },
+    angleWhy: "90° East and 75° West → DIFFERENT sides",
+    angleCalc: "90° + 75° = 165°",
+    angleOp: "ADD",
+    timeDiff: "165 × 4 = 660 mins = 11 hours",
+    timeWhy: "New York (75°W) is WEST of Dhaka (90°E)",
+    timeCalc: "10:00 PM − 11:00 = 11:00 AM",
+    timeOp: "SUBTRACT",
+    result: "New York = 11:00 AM",
+    tip: "Different sides → ADD angle. But West place → SUBTRACT time."
+  },
+  {
+    id: 5,
+    combo: "Angle ADD + Time SUBTRACT",
+    comboColor: "#e65100",
+    title: "Cairo → Los Angeles",
+    color: "#bf360c",
+    table: {
+      headers: ["Place", "Longitude", "Time"],
+      rows: [
+        ["Cairo (Known)", "31° East", "3:00 PM"],
+        ["Los Angeles (Unknown)", "118° West", "?"],
+      ]
+    },
+    angleWhy: "31° East and 118° West → DIFFERENT sides",
+    angleCalc: "31° + 118° = 149°",
+    angleOp: "ADD",
+    timeDiff: "149 × 4 = 596 mins = 9 hrs 56 mins",
+    timeWhy: "Los Angeles (118°W) is WEST of Cairo (31°E)",
+    timeCalc: "3:00 PM − 9:56 = 5:04 AM",
+    timeOp: "SUBTRACT",
+    result: "Los Angeles = 5:04 AM",
+    tip: "Same longitudes as Ex 3 but reversed — now SUBTRACT time!"
+  },
+  {
+    id: 6,
+    combo: "Angle SUBTRACT + Time ADD",
+    comboColor: "#00838f",
+    title: "Place A → Place B (Both West)",
+    color: "#00838f",
+    table: {
+      headers: ["Place", "Longitude", "Time"],
+      rows: [
+        ["Place A (Known)", "105° West", "6:15 AM"],
+        ["Place B (Unknown)", "56° West", "?"],
+      ]
+    },
+    angleWhy: "Both are WEST → Same side",
+    angleCalc: "105° − 56° = 49° (bigger minus smaller)",
+    angleOp: "SUBTRACT",
+    timeDiff: "49 × 4 = 196 mins = 3 hrs 16 mins",
+    timeWhy: "Place B (56°W) is EAST of Place A (105°W)\n→ smaller West number = more East",
+    timeCalc: "6:15 AM + 3:16 = 9:31 AM",
+    timeOp: "ADD",
+    result: "Place B = 9:31 AM",
+    tip: "Both West → SUBTRACT angle. Smaller West° = East → ADD time."
+  },
+  {
+    id: 7,
+    combo: "Angle SUBTRACT + Time ADD",
+    comboColor: "#00838f",
+    title: "Tokyo → Kolkata (Both East)",
+    color: "#2e7d32",
+    table: {
+      headers: ["Place", "Longitude", "Time"],
+      rows: [
+        ["Tokyo (Known)", "135° East", "9:00 PM"],
+        ["Kolkata (Unknown)", "90° East", "?"],
+      ]
+    },
+    angleWhy: "Both are EAST → Same side",
+    angleCalc: "135° − 90° = 45° (bigger minus smaller)",
+    angleOp: "SUBTRACT",
+    timeDiff: "45 × 4 = 180 mins = 3 hours",
+    timeWhy: "Kolkata (90°E) is WEST of Tokyo (135°E)\n→ smaller East number = more West",
+    timeCalc: "9:00 PM − 3:00 = 6:00 PM",
+    timeOp: "SUBTRACT",
+    result: "Kolkata = 6:00 PM",
+    tip: "Both East → SUBTRACT angle. Smaller East° = West → SUBTRACT time."
+  },
+  {
+    id: 8,
+    combo: "Angle SUBTRACT + Time SUBTRACT",
+    comboColor: "#c62828",
+    title: "Wheeling → Mexico (Both West)",
+    color: "#c62828",
+    table: {
+      headers: ["Place", "Longitude", "Time"],
+      rows: [
+        ["Wheeling (Known)", "75° West", "7:00 AM"],
+        ["Mexico (Unknown)", "105° West", "?"],
+      ]
+    },
+    angleWhy: "Both are WEST → Same side",
+    angleCalc: "105° − 75° = 30° (bigger minus smaller)",
+    angleOp: "SUBTRACT",
+    timeDiff: "30 × 4 = 120 mins = 2 hours",
+    timeWhy: "Mexico (105°W) is WEST of Wheeling (75°W)\n→ bigger West number = more West",
+    timeCalc: "7:00 AM − 2:00 = 5:00 AM",
+    timeOp: "SUBTRACT",
+    result: "Mexico = 5:00 AM",
+    tip: "Both West → SUBTRACT angle. Bigger West° = more West → SUBTRACT time."
+  },
+  {
+    id: 9,
+    combo: "Angle SUBTRACT + Time SUBTRACT",
+    comboColor: "#c62828",
+    title: "Dhaka → London (Both East → West)",
+    color: "#ad1457",
+    table: {
+      headers: ["Place", "Longitude", "Time"],
+      rows: [
+        ["Dhaka (Known)", "90° East", "6:00 PM"],
+        ["Mumbai (Unknown)", "72° East", "?"],
+      ]
+    },
+    angleWhy: "Both are EAST → Same side",
+    angleCalc: "90° − 72° = 18° (bigger minus smaller)",
+    angleOp: "SUBTRACT",
+    timeDiff: "18 × 4 = 72 mins = 1 hr 12 mins",
+    timeWhy: "Mumbai (72°E) is WEST of Dhaka (90°E)\n→ smaller East number = more West",
+    timeCalc: "6:00 PM − 1:12 = 4:48 PM",
+    timeOp: "SUBTRACT",
+    result: "Mumbai = 4:48 PM",
+    tip: "Both East → SUBTRACT angle. Mumbai is West of Dhaka → SUBTRACT time."
+  },
+  {
+    id: 10,
+    combo: "Angle SUBTRACT + Time ADD",
+    comboColor: "#00838f",
+    title: "Moscow → Beijing (Both East)",
+    color: "#4527a0",
+    table: {
+      headers: ["Place", "Longitude", "Time"],
+      rows: [
+        ["Moscow (Known)", "37° East", "8:00 AM"],
+        ["Beijing (Unknown)", "116° East", "?"],
+      ]
+    },
+    angleWhy: "Both are EAST → Same side",
+    angleCalc: "116° − 37° = 79° (bigger minus smaller)",
+    angleOp: "SUBTRACT",
+    timeDiff: "79 × 4 = 316 mins = 5 hrs 16 mins",
+    timeWhy: "Beijing (116°E) is EAST of Moscow (37°E)\n→ bigger East number = more East",
+    timeCalc: "8:00 AM + 5:16 = 1:16 PM",
+    timeOp: "ADD",
+    result: "Beijing = 1:16 PM",
+    tip: "Both East → SUBTRACT angle. Bigger East° = more East → ADD time."
+  },
+];
+
+const comboGroups = [
+  { label: "Angle ADD + Time ADD", color: "#1a73e8", ids: [1,2,3] },
+  { label: "Angle ADD + Time SUBTRACT", color: "#e65100", ids: [4,5] },
+  { label: "Angle SUBTRACT + Time ADD", color: "#00838f", ids: [6,7,10] },
+  { label: "Angle SUBTRACT + Time SUBTRACT", color: "#c62828", ids: [8,9] },
+];
+
+function Badge({ text, color }) {
+  return (
+    <span style={{
+      background: color,
+      color: "#fff",
+      borderRadius: 6,
+      padding: "3px 10px",
+      fontSize: 11,
+      fontWeight: "bold",
+      display: "inline-block"
+    }}>{text}</span>
+  );
+}
+
+function OpBadge({ op }) {
+  const isAdd = op === "ADD";
+  return (
+    <span style={{
+      background: isAdd ? "#0a9e5c" : "#e53935",
+      color: "#fff",
+      borderRadius: 6,
+      padding: "3px 12px",
+      fontSize: 13,
+      fontWeight: "bold"
+    }}>{isAdd ? "➕ ADD" : "➖ SUBTRACT"}</span>
+  );
+}
+
+function ExampleCard({ ex }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{
+      border: `2px solid ${ex.color}`,
+      borderRadius: 14,
+      marginBottom: 14,
+      overflow: "hidden",
+      boxShadow: `0 2px 10px ${ex.color}22`
+    }}>
+      <div onClick={() => setOpen(!open)} style={{
+        background: ex.color,
+        color: "#fff",
+        padding: "12px 16px",
+        cursor: "pointer",
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center"
+      }}>
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+            <span style={{
+              background: "rgba(255,255,255,0.3)",
+              borderRadius: "50%",
+              width: 26, height: 26,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontWeight: "bold", fontSize: 13
+            }}>{ex.id}</span>
+            <span style={{ fontWeight: "bold", fontSize: 15 }}>{ex.title}</span>
+          </div>
+          <Badge text={ex.combo} color="rgba(0,0,0,0.25)" />
+        </div>
+        <span style={{ fontSize: 20 }}>{open ? "▲" : "▼"}</span>
+      </div>
+
+      {open && (
+        <div style={{ background: "#fafafa", padding: 16 }}>
+          {/* Table */}
+          <div style={{ overflowX: "auto", marginBottom: 14 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, background: "#fff" }}>
+              <thead>
+                <tr style={{ background: ex.color, color: "#fff" }}>
+                  {ex.table.headers.map((h, i) => (
+                    <th key={i} style={{ padding: "8px 10px", border: "1px solid #ddd", textAlign: "center" }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {ex.table.rows.map((row, i) => (
+                  <tr key={i} style={{ background: i % 2 === 0 ? "#fff" : "#f9f9f9" }}>
+                    {row.map((cell, j) => (
+                      <td key={j} style={{
+                        padding: "8px 10px", border: "1px solid #ddd", textAlign: "center",
+                        color: cell === "?" ? "#e53935" : "inherit",
+                        fontWeight: cell === "?" ? "bold" : "normal",
+                        fontSize: cell === "?" ? 20 : 13
+                      }}>{cell}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* ANGLE BOX */}
+          <div style={{ background: "#e8eaf6", border: "2px solid #3949ab", borderRadius: 10, padding: 14, marginBottom: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+              <span style={{ fontWeight: "bold", color: "#3949ab", fontSize: 14 }}>📐 STEP 1 — Find Angle Difference</span>
+              <OpBadge op={ex.angleOp} />
+            </div>
+            <div style={{ fontSize: 13, marginBottom: 6, color: "#333" }}><b>Why {ex.angleOp}?</b> {ex.angleWhy}</div>
+            <div style={{ background: "#3949ab", color: "#fff", borderRadius: 6, padding: "7px 14px", fontWeight: "bold", fontSize: 14, display: "inline-block" }}>
+              {ex.angleCalc}
+            </div>
+          </div>
+
+          {/* TIME DIFF BOX */}
+          <div style={{ background: "#fff8e1", border: "2px solid #f9a825", borderRadius: 10, padding: 14, marginBottom: 10 }}>
+            <div style={{ fontWeight: "bold", color: "#f57f17", fontSize: 14, marginBottom: 6 }}>⏱ STEP 2 — Calculate Time Difference</div>
+            <div style={{ fontWeight: "bold", fontSize: 14 }}>{ex.timeDiff}</div>
+          </div>
+
+          {/* TIME OP BOX */}
+          <div style={{
+            background: ex.timeOp === "ADD" ? "#e8f5e9" : "#ffebee",
+            border: `2px solid ${ex.timeOp === "ADD" ? "#0a9e5c" : "#e53935"}`,
+            borderRadius: 10, padding: 14, marginBottom: 12
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+              <span style={{ fontWeight: "bold", color: ex.timeOp === "ADD" ? "#0a9e5c" : "#e53935", fontSize: 14 }}>
+                🕐 STEP 3 — Find Local Time
+              </span>
+              <OpBadge op={ex.timeOp} />
+            </div>
+            <div style={{ fontSize: 13, marginBottom: 6, color: "#333" }}>
+              <b>Why {ex.timeOp}?</b> {ex.timeWhy.split("\n").map((l, i) => <span key={i}>{l}{i === 0 ? <br/> : ""}</span>)}
+            </div>
+            <div style={{
+              background: ex.timeOp === "ADD" ? "#0a9e5c" : "#e53935",
+              color: "#fff", borderRadius: 6, padding: "7px 14px",
+              fontWeight: "bold", fontSize: 14, display: "inline-block"
+            }}>{ex.timeCalc}</div>
+          </div>
+
+          {/* Result */}
+          <div style={{
+            background: ex.color + "18", border: `2px solid ${ex.color}`,
+            borderRadius: 8, padding: "12px 16px", fontWeight: "bold",
+            fontSize: 17, color: ex.color, textAlign: "center", marginBottom: 10
+          }}>✅ {ex.result}</div>
+
+          {/* Tip */}
+          <div style={{ background: "#fff8e1", border: "1px dashed #f9a825", borderRadius: 6, padding: "8px 14px", fontSize: 13, color: "#5d4037" }}>
+            💡 <b>Remember:</b> {ex.tip}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  const [filter, setFilter] = useState("All");
+
+  const filtered = filter === "All" ? examples : examples.filter(e => e.combo === filter);
+
+  return (
+    <div style={{
+      fontFamily: "Arial, sans-serif",
+      maxWidth: 680,
+      margin: "0 auto",
+      padding: "20px 14px",
+      background: "#f0f4ff",
+      minHeight: "100vh"
+    }}>
+      {/* Header */}
+      <div style={{
+        background: "linear-gradient(135deg, #0d47a1, #283593)",
+        color: "#fff", borderRadius: 14, padding: "22px 20px",
+        marginBottom: 20, textAlign: "center",
+        boxShadow: "0 4px 18px #0d47a144"
+      }}>
+        <div style={{ fontSize: 28, marginBottom: 6 }}>📐 + 🕐 All Combinations</div>
+        <div style={{ fontSize: 17, fontWeight: "bold" }}>10 Detailed Examples</div>
+        <div style={{ fontSize: 13, opacity: 0.85, marginTop: 6 }}>When to Add or Subtract Angle & Time</div>
+      </div>
+
+      {/* Master Rule Table */}
+      <div style={{ background: "#fff", border: "2px solid #283593", borderRadius: 12, overflow: "hidden", marginBottom: 20 }}>
+        <div style={{ background: "#283593", color: "#fff", padding: "10px 16px", fontWeight: "bold", textAlign: "center", fontSize: 14 }}>
+          🔑 Master Rule Table
+        </div>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+          <thead>
+            <tr style={{ background: "#e8eaf6" }}>
+              <th style={{ padding: "9px 10px", border: "1px solid #ddd", textAlign: "center" }}>Situation</th>
+              <th style={{ padding: "9px 10px", border: "1px solid #ddd", textAlign: "center" }}>📐 Angle</th>
+              <th style={{ padding: "9px 10px", border: "1px solid #ddd", textAlign: "center" }}>🕐 Time</th>
+              <th style={{ padding: "9px 10px", border: "1px solid #ddd", textAlign: "center" }}>Examples</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              ["Opp. sides + Unknown is East", "➕ ADD", "➕ ADD", "#1 #2 #3", "#1a73e8"],
+              ["Opp. sides + Unknown is West", "➕ ADD", "➖ SUB", "#4 #5", "#e65100"],
+              ["Same side + Unknown is East", "➖ SUB", "➕ ADD", "#6 #7 #10", "#00838f"],
+              ["Same side + Unknown is West", "➖ SUB", "➖ SUB", "#8 #9", "#c62828"],
+            ].map((row, i) => (
+              <tr key={i} style={{ background: i % 2 === 0 ? "#fff" : "#fafafa" }}>
+                <td style={{ padding: "8px 10px", border: "1px solid #ddd", fontSize: 12 }}>{row[0]}</td>
+                <td style={{ padding: "8px 10px", border: "1px solid #ddd", textAlign: "center", fontWeight: "bold", color: row[1].includes("+") ? "#0a9e5c" : "#e53935" }}>{row[1]}</td>
+                <td style={{ padding: "8px 10px", border: "1px solid #ddd", textAlign: "center", fontWeight: "bold", color: row[2].includes("+") ? "#0a9e5c" : "#e53935" }}>{row[2]}</td>
+                <td style={{ padding: "8px 10px", border: "1px solid #ddd", textAlign: "center" }}>
+                  <span style={{ background: row[4], color: "#fff", borderRadius: 6, padding: "2px 8px", fontSize: 11 }}>{row[3]}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Filter Buttons */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 18 }}>
+        {["All", ...comboGroups.map(g => g.label)].map(label => {
+          const grp = comboGroups.find(g => g.label === label);
+          const active = filter === label;
+          return (
+            <button key={label} onClick={() => setFilter(label)} style={{
+              background: active ? (grp?.color || "#283593") : "#fff",
+              color: active ? "#fff" : (grp?.color || "#283593"),
+              border: `2px solid ${grp?.color || "#283593"}`,
+              borderRadius: 8, padding: "6px 12px",
+              cursor: "pointer", fontSize: 12, fontWeight: "bold"
+            }}>{label === "All" ? "📋 All (10)" : label}</button>
+          );
+        })}
+      </div>
+
+      {/* Example Cards */}
+      {filtered.map(ex => <ExampleCard key={ex.id} ex={ex} />)}
+
+      {/* Summary */}
+      <div style={{ background: "#fff", border: "2px solid #9c27b0", borderRadius: 12, overflow: "hidden", marginTop: 8 }}>
+        <div style={{ background: "#9c27b0", color: "#fff", padding: "12px 16px", fontWeight: "bold", textAlign: "center", fontSize: 15 }}>
+          📊 Quick Summary — All 10 Examples
+        </div>
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+            <thead>
+              <tr style={{ background: "#f3e5f5" }}>
+                {["#", "Route", "Angle Op", "Angle", "Time Gap", "Time Op", "Answer"].map((h, i) => (
+                  <th key={i} style={{ padding: "8px 6px", border: "1px solid #ddd", textAlign: "center" }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {examples.map((ex, i) => (
+                <tr key={i} style={{ background: i % 2 === 0 ? "#fff" : "#fafafa" }}>
+                  <td style={{ padding: "7px 6px", border: "1px solid #ddd", textAlign: "center", fontWeight: "bold", color: ex.color }}>{ex.id}</td>
+                  <td style={{ padding: "7px 6px", border: "1px solid #ddd", textAlign: "center", fontSize: 11 }}>{ex.title}</td>
+                  <td style={{ padding: "7px 6px", border: "1px solid #ddd", textAlign: "center", fontWeight: "bold", color: ex.angleOp === "ADD" ? "#0a9e5c" : "#e53935" }}>{ex.angleOp === "ADD" ? "➕" : "➖"}</td>
+                  <td style={{ padding: "7px 6px", border: "1px solid #ddd", textAlign: "center" }}>{ex.angleCalc.split("=").pop().trim()}</td>
+                  <td style={{ padding: "7px 6px", border: "1px solid #ddd", textAlign: "center" }}>{ex.timeDiff.split("=").pop().trim()}</td>
+                  <td style={{ padding: "7px 6px", border: "1px solid #ddd", textAlign: "center", fontWeight: "bold", color: ex.timeOp === "ADD" ? "#0a9e5c" : "#e53935" }}>{ex.timeOp === "ADD" ? "➕" : "➖"}</td>
+                  <td style={{ padding: "7px 6px", border: "1px solid #ddd", t
